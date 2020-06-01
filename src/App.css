@@ -12,6 +12,13 @@ h1 {
   margin-bottom: 24px;
 }
  
+.score {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #776e65;
+  margin-bottom: 16px;
+}
+ 
 .board {
   display: grid;
   grid-template-columns: repeat(4, 80px);

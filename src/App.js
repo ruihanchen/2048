@@ -22,14 +22,16 @@ function addRandomTile(grid) {
   return next;
 }
  
-// merge one row leftward, same idea as tilt() in cs61b
+// merge one row leftward, returns merged row + points scored
 function mergeRow(row) {
   const tiles = row.filter(v => v !== 0);
   const result = [];
+  let score = 0;
   let i = 0;
   while (i < tiles.length) {
     if (i + 1 < tiles.length && tiles[i] === tiles[i + 1]) {
       result.push(tiles[i] * 2);
+      score += tiles[i] * 2;
       i += 2;
     } else {
       result.push(tiles[i]);
@@ -37,34 +39,47 @@ function mergeRow(row) {
     }
   }
   while (result.length < SIZE) result.push(0);
-  return result;
+  return { row: result, score };
 }
  
 function moveLeft(grid) {
-  const next = grid.map(row => mergeRow(row));
+  let score = 0;
+  const next = grid.map(row => {
+    const { row: merged, score: s } = mergeRow(row);
+    score += s;
+    return merged;
+  });
   const moved = grid.some((row, r) => row.some((v, c) => v !== next[r][c]));
-  return { grid: next, moved };
+  return { grid: next, moved, score };
 }
  
 function moveRight(grid) {
-  const next = grid.map(row => mergeRow([...row].reverse()).reverse());
+  let score = 0;
+  const next = grid.map(row => {
+    const { row: merged, score: s } = mergeRow([...row].reverse());
+    score += s;
+    return merged.reverse();
+  });
   const moved = grid.some((row, r) => row.some((v, c) => v !== next[r][c]));
-  return { grid: next, moved };
+  return { grid: next, moved, score };
 }
  
-// transpose so we can reuse left/right for up/down
 function transpose(grid) {
   return grid[0].map((_, c) => grid.map(row => row[c]));
 }
  
 function moveUp(grid) {
-  const { grid: moved } = moveLeft(transpose(grid));
-  return { grid: transpose(moved), moved: true }; // TODO: check moved properly
+  const { grid: merged, score } = moveLeft(transpose(grid));
+  const next = transpose(merged);
+  const moved = grid.some((row, r) => row.some((v, c) => v !== next[r][c]));
+  return { grid: next, moved, score };
 }
  
 function moveDown(grid) {
-  const { grid: moved } = moveRight(transpose(grid));
-  return { grid: transpose(moved), moved: true };
+  const { grid: merged, score } = moveRight(transpose(grid));
+  const next = transpose(merged);
+  const moved = grid.some((row, r) => row.some((v, c) => v !== next[r][c]));
+  return { grid: next, moved, score };
 }
  
 function initGame() {
@@ -76,6 +91,7 @@ function initGame() {
  
 export default function App() {
   const [grid, setGrid] = useState(() => initGame());
+  const [score, setScore] = useState(0);
  
   useEffect(() => {
     function handleKey(e) {
@@ -86,7 +102,10 @@ export default function App() {
       if (e.key === 'ArrowDown')  result = moveDown(grid);
       if (!result) return;
       e.preventDefault();
-      if (result.moved) setGrid(addRandomTile(result.grid));
+      if (result.moved) {
+        setGrid(addRandomTile(result.grid));
+        setScore(s => s + result.score);
+      }
     }
     window.addEventListener('keydown', handleKey);
     // have to return cleanup or the listener stacks up on every render
@@ -96,6 +115,7 @@ export default function App() {
   return (
     <div className="app">
       <h1>2048</h1>
+      <div className="score">Score: {score}</div>
       <div className="board">
         {grid.map((row, r) =>
           row.map((val, c) => (

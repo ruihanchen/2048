@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
+import Tile from './Tile';
  
 const SIZE = 4;
  
@@ -119,9 +120,7 @@ export default function App() {
       <div className="board">
         {grid.map((row, r) =>
           row.map((val, c) => (
-            <div key={`${r}-${c}`} className="tile">
-              {val || ''}
-            </div>
+            <Tile key={`${r}-${c}`} value={val} />
           ))
         )}
       </div>

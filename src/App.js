@@ -120,7 +120,8 @@ export default function App() {
       <div className="board">
         {grid.map((row, r) =>
           row.map((val, c) => (
-            <Tile key={`${r}-${c}`} value={val} />
+            // val in the key forces remount when tile changes, that's what triggers the animation
+            <Tile key={`${r}-${c}-${val}`} value={val} />
           ))
         )}
       </div>

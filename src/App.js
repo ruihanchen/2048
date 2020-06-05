@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import Tile from './Tile';
+import Header from './Header';
  
 const SIZE = 4;
  
@@ -18,7 +19,7 @@ function addRandomTile(grid) {
   if (empty.length === 0) return grid;
   const [r, c] = empty[Math.floor(Math.random() * empty.length)];
   const next = grid.map(row => [...row]);
-  // 90% chance of 2, 10% chance of 4 (same as the original game)
+  // 90% chance of 2, 10% chance of 4 - same as the original game
   next[r][c] = Math.random() < 0.9 ? 2 : 4;
   return next;
 }
@@ -93,6 +94,14 @@ function initGame() {
 export default function App() {
   const [grid, setGrid] = useState(() => initGame());
   const [score, setScore] = useState(0);
+  const [best, setBest] = useState(0);
+  const [time, setTime] = useState(0);
+ 
+  // tick every second
+  useEffect(() => {
+    const id = setInterval(() => setTime(t => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
  
   useEffect(() => {
     function handleKey(e) {
@@ -104,19 +113,27 @@ export default function App() {
       if (!result) return;
       e.preventDefault();
       if (result.moved) {
+        const newScore = score + result.score;
         setGrid(addRandomTile(result.grid));
-        setScore(s => s + result.score);
+        setScore(newScore);
+        setBest(b => Math.max(b, newScore));
       }
     }
     window.addEventListener('keydown', handleKey);
     // have to return cleanup or the listener stacks up on every render
     return () => window.removeEventListener('keydown', handleKey);
-  }, [grid]);
+  }, [grid, score]);
+ 
+  function newGame() {
+    setGrid(initGame());
+    setScore(0);
+    setTime(0);
+    // best stays, that's the whole point
+  }
  
   return (
     <div className="app">
-      <h1>2048</h1>
-      <div className="score">Score: {score}</div>
+      <Header score={score} best={best} time={time} onNewGame={newGame} />
       <div className="board">
         {grid.map((row, r) =>
           row.map((val, c) => (

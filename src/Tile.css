@@ -5,8 +5,6 @@
 }
  
 .tile {
-  width: 80px;
-  height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -29,3 +27,4 @@
 .tile-512  { background: #edc850; color: #f9f6f2; font-size: 1.6rem; }
 .tile-1024 { background: #edc53f; color: #f9f6f2; font-size: 1.3rem; }
 .tile-2048 { background: #edc22e; color: #f9f6f2; font-size: 1.3rem; }
+.tile-4096 { background: #3c3a32; color: #f9f6f2; font-size: 1.3rem; }

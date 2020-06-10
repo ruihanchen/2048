@@ -1,0 +1,25 @@
+.difficulty-selector {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.diff-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background: #cdc1b4;
+  color: #776e65;
+  font-weight: bold;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.diff-btn.active {
+  background: #8f7a66;
+  color: #f9f6f2;
+}
+
+.diff-btn:hover:not(.active) {
+  background: #bbada0;
+}

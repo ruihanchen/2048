@@ -7,10 +7,15 @@
  
 .board {
   display: grid;
-  grid-template-columns: repeat(4, 80px);
-  grid-template-rows: repeat(4, 80px);
   gap: 8px;
   background: #bbada0;
   padding: 8px;
   border-radius: 6px;
+}
+ 
+.game-over {
+  margin-top: 20px;
+  font-size: 2rem;
+  font-weight: bold;
+  color: #776e65;
 }

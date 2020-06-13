@@ -13,9 +13,63 @@
   border-radius: 6px;
 }
  
-.game-over {
-  margin-top: 20px;
+.undo-btn {
+  margin-top: 12px;
+  background: #8f7a66;
+  color: #f9f6f2;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 18px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+ 
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(238, 228, 218, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+ 
+.overlay-box {
+  background: #faf8ef;
+  border-radius: 8px;
+  padding: 32px 40px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+ 
+.overlay-title {
   font-size: 2rem;
   font-weight: bold;
   color: #776e65;
+  margin-bottom: 8px;
+}
+ 
+.overlay-sub {
+  color: #bbada0;
+  margin-bottom: 20px;
+  font-size: 1rem;
+}
+ 
+.overlay-btns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+ 
+.overlay-btns button,
+.overlay-box > button {
+  background: #8f7a66;
+  color: #f9f6f2;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  cursor: pointer;
 }

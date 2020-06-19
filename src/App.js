@@ -5,6 +5,7 @@ import Header from './Header';
 import DifficultySelector from './DifficultySelector';
 import {
   DIFFICULTIES,
+  MILESTONES,
   createGrid,
   addRandomTile,
   moveLeft, moveRight, moveUp, moveDown,
@@ -24,14 +25,16 @@ function initGame(difficulty) {
 // switched to useReducer, too many states changing together,
 // and undo + win logic makes individual useStates really messy
 const initialState = {
-  difficulty: 'normal',
-  grid: null,         // filled by the lazy initializer below
-  score: 0,
-  best: 0,
-  time: 0,
-  status: 'playing',  // 'playing' / 'won' / 'over'
-  prev: null,         // { grid, score } snapshot before last move, for undo
-  undosLeft: 0,
+  difficulty:   'normal',
+  grid:         null,
+  score:        0,
+  best:         0,
+  time:         0,
+  status:       'playing',  // 'playing' / 'won' / 'over' / 'cap'
+  prev:         null,
+  undosLeft:    0,
+  highestTile:  0,
+  milestone:    null,       // toast message, auto-clears after 2.5s
 };
  
 function reducer(state, action) {
@@ -43,37 +46,54 @@ function reducer(state, action) {
       const result = fns[action.direction]?.(state.grid);
       if (!result || !result.moved) return state;
  
-      const newGrid  = addRandomTile(result.grid);
-      const newScore = state.score + result.score;
-      const newBest  = Math.max(state.best, newScore);
+      const newGrid     = addRandomTile(result.grid);
+      const newScore    = state.score + result.score;
+      const newBest     = Math.max(state.best, newScore);
+      const newMaxTile  = Math.max(...newGrid.flat());
+      const undoBonus   = Math.floor(newScore / 512) - Math.floor(state.score / 512);
  
-      // earn an undo every 512 points, feels fair without being too generous
-      const undoBonus = Math.floor(newScore / 512) - Math.floor(state.score / 512);
+      const { target, cap } = DIFFICULTIES[state.difficulty];
+      const hasWon  = !state.continued && newGrid.some(row => row.some(v => v >= target));
+      const hitCap  = cap && newMaxTile >= cap;
+      const isOver  = checkGameOver(newGrid);
  
-      const { target } = DIFFICULTIES[state.difficulty];
-      // don't re-trigger win if they already continued past it
-      const hasWon = !state.continued && newGrid.some(row => row.some(v => v >= target));
-      const isOver = checkGameOver(newGrid);
+      // find milestone toast, only fires if game isn't ending this move
+      let milestone = null;
+      if (!hasWon && !hitCap && !isOver) {
+        const modeMilestones = MILESTONES[state.difficulty] || {};
+        for (const tileStr of Object.keys(modeMilestones).sort((a, b) => a - b)) {
+          const t = Number(tileStr);
+          if (t > state.highestTile && t <= newMaxTile) {
+            milestone = modeMilestones[tileStr];
+            break; // one at a time
+          }
+        }
+      }
  
       return {
         ...state,
-        grid: newGrid,
-        score: newScore,
-        best: newBest,
-        status: hasWon ? 'won' : isOver ? 'over' : 'playing',
-        prev: { grid: state.grid, score: state.score },
-        undosLeft: state.undosLeft + undoBonus,
+        grid:        newGrid,
+        score:       newScore,
+        best:        newBest,
+        highestTile: Math.max(state.highestTile, newMaxTile),
+        status:      hitCap ? 'cap' : hasWon ? 'won' : isOver ? 'over' : 'playing',
+        prev:        { grid: state.grid, score: state.score },
+        undosLeft:   state.undosLeft + undoBonus,
+        milestone,
       };
     }
+ 
+    case 'DISMISS_MILESTONE':
+      return { ...state, milestone: null };
  
     case 'UNDO': {
       if (!state.prev || state.undosLeft <= 0) return state;
       return {
         ...state,
-        grid: state.prev.grid,
-        score: state.prev.score,
-        status: 'playing',
-        prev: null,
+        grid:      state.prev.grid,
+        score:     state.prev.score,
+        status:    'playing',
+        prev:      null,
         undosLeft: state.undosLeft - 1,
       };
     }
@@ -86,11 +106,13 @@ function reducer(state, action) {
  
     case 'NEW_GAME': {
       const diff = action.difficulty || state.difficulty;
+      const grid = initGame(diff);
       return {
         ...initialState,
-        difficulty: diff,
-        grid: initGame(diff),
-        best: state.best,
+        difficulty:  diff,
+        grid,
+        highestTile: Math.max(...grid.flat()),
+        best:        state.best,
       };
     }
  
@@ -100,12 +122,15 @@ function reducer(state, action) {
 }
  
 export default function App() {
-  // third arg is a lazy initializer so localStorage only runs once on mount
-  const [state, dispatch] = useReducer(reducer, null, () => ({
-    ...initialState,
-    grid: initGame('normal'),
-    best: parseInt(localStorage.getItem('2048-best') || '0'),
-  }));
+  const [state, dispatch] = useReducer(reducer, null, () => {
+    const grid = initGame('normal');
+    return {
+      ...initialState,
+      grid,
+      highestTile: Math.max(...grid.flat()),
+      best: parseInt(localStorage.getItem('2048-best') || '0'),
+    };
+  });
  
   // persist best score
   useEffect(() => {
@@ -133,7 +158,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKey);
   }, []); // dispatch is stable so no deps needed here
  
-  const { grid, score, best, time, status, undosLeft, difficulty } = state;
+  // auto-dismiss milestone toast after 2.5s
+  useEffect(() => {
+    if (!state.milestone) return;
+    const id = setTimeout(() => dispatch({ type: 'DISMISS_MILESTONE' }), 2500);
+    return () => clearTimeout(id);
+  }, [state.milestone]);
+ 
+  const { grid, score, best, time, status, undosLeft, difficulty, milestone } = state;
   const tileSize = TILE_SIZE[grid.length] || 80;
  
   return (
@@ -164,15 +196,37 @@ export default function App() {
         </button>
       )}
  
+      {milestone && (
+        <div className="milestone-toast">{milestone}</div>
+      )}
+ 
       {status === 'won' && (
         <div className="overlay">
           <div className="overlay-box">
-            <p className="overlay-title">🎉 {DIFFICULTIES[difficulty].target}!</p>
-            <p className="overlay-sub">Keep going for a higher score?</p>
-            <div className="overlay-btns">
-              <button onClick={() => dispatch({ type: 'CONTINUE' })}>Keep Going</button>
-              <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
-            </div>
+            {difficulty === 'expert' ? (
+              <>
+                <p className="overlay-title">1024 on 3×3.</p>
+                <p className="overlay-sub">
+                  Mathematically this happens about 1% of the time.<br />
+                  You actually did it.
+                </p>
+                <p className="cap-credit">
+                  <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
+                    github.com/ruihanchen
+                  </a>
+                </p>
+                <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Play Again</button>
+              </>
+            ) : (
+              <>
+                <p className="overlay-title">🎉 {DIFFICULTIES[difficulty].target}!</p>
+                <p className="overlay-sub">Keep going for a higher score?</p>
+                <div className="overlay-btns">
+                  <button onClick={() => dispatch({ type: 'CONTINUE' })}>Keep Going</button>
+                  <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -183,6 +237,22 @@ export default function App() {
             <p className="overlay-title">Game Over</p>
             <p className="overlay-sub">Final score: {score}</p>
             <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Try Again</button>
+          </div>
+        </div>
+      )}
+ 
+      {status === 'cap' && (
+        <div className="overlay">
+          <div className="overlay-box">
+            <p className="overlay-title">You've actually broken this game.</p>
+            <p className="overlay-sub">I didn't build it for someone like you.</p>
+            <p className="overlay-sub">If you want a harder challenge, come find me:</p>
+            <p className="cap-credit">
+              <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
+                github.com/ruihanchen
+              </a>
+            </p>
+            <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
           </div>
         </div>
       )}

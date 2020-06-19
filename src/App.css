@@ -13,6 +13,42 @@
   border-radius: 6px;
 }
  
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+ 
+.milestone-toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #776e65;
+  color: #f9f6f2;
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 1rem;
+  white-space: nowrap;
+  animation: toast-in 250ms ease;
+  z-index: 5;
+}
+ 
+.cap-credit {
+  margin: 12px 0 20px;
+}
+ 
+.cap-credit a {
+  color: #8f7a66;
+  font-weight: bold;
+  text-decoration: none;
+}
+ 
+.cap-credit a:hover {
+  text-decoration: underline;
+}
+ 
+ 
 .undo-btn {
   margin-top: 12px;
   background: #8f7a66;

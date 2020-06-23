@@ -1,0 +1,59 @@
+.history-panel {
+  width: 190px;
+  padding-top: 8px;
+}
+
+.history-panel h3 {
+  color: #776e65;
+  font-size: 0.75rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.history-item {
+  background: #eee4da;
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+
+.history-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+
+.history-diff {
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: #8f7a66;
+  text-transform: capitalize;
+}
+
+.history-score {
+  font-size: 1rem;
+  font-weight: bold;
+  color: #776e65;
+}
+
+.history-time {
+  font-size: 0.75rem;
+  color: #bbada0;
+  margin-top: 2px;
+}
+
+.history-ts {
+  font-size: 0.65rem;
+  color: #cdc1b4;
+  margin-top: 3px;
+}

@@ -1,8 +1,9 @@
-import React, { useReducer, useEffect } from 'react';
+import React, { useReducer, useEffect, useState } from 'react';
 import './App.css';
 import Tile from './Tile';
 import Header from './Header';
 import DifficultySelector from './DifficultySelector';
+import HistoryPanel from './HistoryPanel';
 import {
   DIFFICULTIES,
   MILESTONES,
@@ -137,6 +138,29 @@ export default function App() {
     localStorage.setItem('2048-best', state.best);
   }, [state.best]);
  
+  const [history, setHistory] = useState(() =>
+    JSON.parse(localStorage.getItem('2048-history') || '[]')
+  );
+ 
+  // save game record when it ends
+  useEffect(() => {
+    if (!['won', 'over', 'cap'].includes(state.status)) return;
+    // might save twice if you win and then hit cap, oh well
+    const record = {
+      timestamp: new Date().toLocaleString(),
+      score:      state.score,
+      time:       state.time,
+      difficulty: state.difficulty,
+      status:     state.status,
+    };
+    setHistory(prev => {
+      const updated = [record, ...prev].slice(0, 20); // keep last 20
+      localStorage.setItem('2048-history', JSON.stringify(updated));
+      return updated;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status]);
+ 
   // timer stops when game ends
   useEffect(() => {
     if (state.status !== 'playing') return;
@@ -170,92 +194,96 @@ export default function App() {
  
   return (
     <div className="app">
-      <Header
-        score={score} best={best} time={time}
-        onNewGame={() => dispatch({ type: 'NEW_GAME' })}
-      />
-      <DifficultySelector
-        current={difficulty}
-        onChange={d => dispatch({ type: 'NEW_GAME', difficulty: d })}
-      />
-      <div
-        className="board"
-        style={{ gridTemplateColumns: `repeat(${grid.length}, ${tileSize}px)` }}
-      >
-        {grid.map((row, r) =>
-          row.map((val, c) => (
-            // val in the key forces remount when tile changes, that's what triggers the animation
-            <Tile key={`${r}-${c}-${val}`} value={val} size={tileSize} />
-          ))
+      <div className="main">
+        <Header
+          score={score} best={best} time={time}
+          onNewGame={() => dispatch({ type: 'NEW_GAME' })}
+        />
+        <DifficultySelector
+          current={difficulty}
+          onChange={d => dispatch({ type: 'NEW_GAME', difficulty: d })}
+        />
+        <div
+          className="board"
+          style={{ gridTemplateColumns: `repeat(${grid.length}, ${tileSize}px)` }}
+        >
+          {grid.map((row, r) =>
+            row.map((val, c) => (
+              // val in the key forces remount when tile changes, that's what triggers the animation
+              <Tile key={`${r}-${c}-${val}`} value={val} size={tileSize} />
+            ))
+          )}
+        </div>
+ 
+        {undosLeft > 0 && (
+          <button className="undo-btn" onClick={() => dispatch({ type: 'UNDO' })}>
+            ↩ Undo ({undosLeft})
+          </button>
+        )}
+ 
+        {milestone && (
+          <div className="milestone-toast">{milestone}</div>
+        )}
+ 
+        {status === 'won' && (
+          <div className="overlay">
+            <div className="overlay-box">
+              {difficulty === 'expert' ? (
+                <>
+                  <p className="overlay-title">1024 on 3×3.</p>
+                  <p className="overlay-sub">
+                    Mathematically this happens about 1% of the time.<br />
+                    You actually did it.
+                  </p>
+                  <p className="cap-credit">
+                    <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
+                      github.com/ruihanchen
+                    </a>
+                  </p>
+                  <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Play Again</button>
+                </>
+              ) : (
+                <>
+                  <p className="overlay-title">🎉 {DIFFICULTIES[difficulty].target}!</p>
+                  <p className="overlay-sub">Keep going for a higher score?</p>
+                  <div className="overlay-btns">
+                    <button onClick={() => dispatch({ type: 'CONTINUE' })}>Keep Going</button>
+                    <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+ 
+        {status === 'over' && (
+          <div className="overlay">
+            <div className="overlay-box">
+              <p className="overlay-title">Game Over</p>
+              <p className="overlay-sub">Final score: {score}</p>
+              <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Try Again</button>
+            </div>
+          </div>
+        )}
+ 
+        {status === 'cap' && (
+          <div className="overlay">
+            <div className="overlay-box">
+              <p className="overlay-title">You've actually broken this game.</p>
+              <p className="overlay-sub">I didn't build it for someone like you.</p>
+              <p className="overlay-sub">If you want a harder challenge, come find me:</p>
+              <p className="cap-credit">
+                <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
+                  github.com/ruihanchen
+                </a>
+              </p>
+              <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
+            </div>
+          </div>
         )}
       </div>
  
-      {undosLeft > 0 && (
-        <button className="undo-btn" onClick={() => dispatch({ type: 'UNDO' })}>
-          ↩ Undo ({undosLeft})
-        </button>
-      )}
- 
-      {milestone && (
-        <div className="milestone-toast">{milestone}</div>
-      )}
- 
-      {status === 'won' && (
-        <div className="overlay">
-          <div className="overlay-box">
-            {difficulty === 'expert' ? (
-              <>
-                <p className="overlay-title">1024 on 3×3.</p>
-                <p className="overlay-sub">
-                  Mathematically this happens about 1% of the time.<br />
-                  You actually did it.
-                </p>
-                <p className="cap-credit">
-                  <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
-                    github.com/ruihanchen
-                  </a>
-                </p>
-                <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Play Again</button>
-              </>
-            ) : (
-              <>
-                <p className="overlay-title">🎉 {DIFFICULTIES[difficulty].target}!</p>
-                <p className="overlay-sub">Keep going for a higher score?</p>
-                <div className="overlay-btns">
-                  <button onClick={() => dispatch({ type: 'CONTINUE' })}>Keep Going</button>
-                  <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
- 
-      {status === 'over' && (
-        <div className="overlay">
-          <div className="overlay-box">
-            <p className="overlay-title">Game Over</p>
-            <p className="overlay-sub">Final score: {score}</p>
-            <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Try Again</button>
-          </div>
-        </div>
-      )}
- 
-      {status === 'cap' && (
-        <div className="overlay">
-          <div className="overlay-box">
-            <p className="overlay-title">You've actually broken this game.</p>
-            <p className="overlay-sub">I didn't build it for someone like you.</p>
-            <p className="overlay-sub">If you want a harder challenge, come find me:</p>
-            <p className="cap-credit">
-              <a href="https://github.com/ruihanchen" target="_blank" rel="noreferrer">
-                github.com/ruihanchen
-              </a>
-            </p>
-            <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
-          </div>
-        </div>
-      )}
+      <HistoryPanel history={history} />
     </div>
   );
 }

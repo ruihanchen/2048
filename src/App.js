@@ -1,8 +1,6 @@
 import React, { useReducer, useEffect, useState } from 'react';
 import './App.css';
 import Tile from './Tile';
-import Header from './Header';
-import DifficultySelector from './DifficultySelector';
 import HistoryPanel from './HistoryPanel';
 import {
   DIFFICULTIES,
@@ -23,19 +21,23 @@ function initGame(difficulty) {
   return g;
 }
  
+function formatTime(secs) {
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+ 
 // switched to useReducer, too many states changing together,
 // and undo + win logic makes individual useStates really messy
 const initialState = {
-  difficulty:   'normal',
-  grid:         null,
-  score:        0,
-  best:         0,
-  time:         0,
-  status:       'playing',  // 'playing' / 'won' / 'over' / 'cap'
-  prev:         null,
-  undosLeft:    0,
-  highestTile:  0,
-  milestone:    null,       // toast message, auto-clears after 2.5s
+  difficulty:  'normal',
+  grid:        null,
+  score:       0,
+  best:        0,
+  time:        0,
+  status:      'playing',  // 'playing' / 'won' / 'over' / 'cap'
+  prev:        null,
+  undosLeft:   0,
+  highestTile: 0,
+  milestone:   null,       // toast message, auto-clears after 2.5s
 };
  
 function reducer(state, action) {
@@ -47,16 +49,16 @@ function reducer(state, action) {
       const result = fns[action.direction]?.(state.grid);
       if (!result || !result.moved) return state;
  
-      const newGrid     = addRandomTile(result.grid);
-      const newScore    = state.score + result.score;
-      const newBest     = Math.max(state.best, newScore);
-      const newMaxTile  = Math.max(...newGrid.flat());
-      const undoBonus   = Math.floor(newScore / 512) - Math.floor(state.score / 512);
+      const newGrid    = addRandomTile(result.grid);
+      const newScore   = state.score + result.score;
+      const newBest    = Math.max(state.best, newScore);
+      const newMaxTile = Math.max(...newGrid.flat());
+      const undoBonus  = Math.floor(newScore / 512) - Math.floor(state.score / 512);
  
       const { target, cap } = DIFFICULTIES[state.difficulty];
-      const hasWon  = !state.continued && newGrid.some(row => row.some(v => v >= target));
-      const hitCap  = cap && newMaxTile >= cap;
-      const isOver  = checkGameOver(newGrid);
+      const hasWon = !state.continued && newGrid.some(row => row.some(v => v >= target));
+      const hitCap = cap && newMaxTile >= cap;
+      const isOver = checkGameOver(newGrid);
  
       // find milestone toast, only fires if game isn't ending this move
       let milestone = null;
@@ -105,17 +107,15 @@ function reducer(state, action) {
     case 'TICK':
       return { ...state, time: state.time + 1 };
  
-    case 'NEW_GAME': {
-      const diff = action.difficulty || state.difficulty;
-      const grid = initGame(diff);
+    case 'NEW_GAME':
+      // grid is pre-computed outside the reducer so Math.random() stays out of here
       return {
         ...initialState,
-        difficulty:  diff,
-        grid,
-        highestTile: Math.max(...grid.flat()),
+        difficulty:  action.difficulty,
+        grid:        action.grid,
+        highestTile: Math.max(...action.grid.flat()),
         best:        state.best,
       };
-    }
  
     default:
       return state;
@@ -133,25 +133,25 @@ export default function App() {
     };
   });
  
+  const [history, setHistory] = useState(() =>
+    JSON.parse(localStorage.getItem('2048-history') || '[]')
+  );
+ 
   // persist best score
   useEffect(() => {
     localStorage.setItem('2048-best', state.best);
   }, [state.best]);
  
-  const [history, setHistory] = useState(() =>
-    JSON.parse(localStorage.getItem('2048-history') || '[]')
-  );
- 
   // save game record when it ends
   useEffect(() => {
     if (!['won', 'over', 'cap'].includes(state.status)) return;
-    // might save twice if you win and then hit cap, oh well
     const record = {
-      timestamp: new Date().toLocaleString(),
-      score:      state.score,
-      time:       state.time,
-      difficulty: state.difficulty,
-      status:     state.status,
+      timestamp:   new Date().toLocaleString(),
+      score:       state.score,
+      time:        state.time,
+      difficulty:  state.difficulty,
+      status:      state.status,
+      highestTile: state.highestTile,
     };
     setHistory(prev => {
       const updated = [record, ...prev].slice(0, 20); // keep last 20
@@ -189,20 +189,51 @@ export default function App() {
     return () => clearTimeout(id);
   }, [state.milestone]);
  
+  function newGame(diff = state.difficulty) {
+    // initGame calls Math.random, keep it out of the reducer
+    dispatch({ type: 'NEW_GAME', difficulty: diff, grid: initGame(diff) });
+  }
+ 
   const { grid, score, best, time, status, undosLeft, difficulty, milestone } = state;
-  const tileSize = TILE_SIZE[grid.length] || 80;
+  const tileSize   = TILE_SIZE[grid.length] || 80;
+  // header width matches board width across different grid sizes
+  const boardWidth = grid.length * tileSize + (grid.length + 1) * 8;
  
   return (
     <div className="app">
       <div className="main">
-        <Header
-          score={score} best={best} time={time}
-          onNewGame={() => dispatch({ type: 'NEW_GAME' })}
-        />
-        <DifficultySelector
-          current={difficulty}
-          onChange={d => dispatch({ type: 'NEW_GAME', difficulty: d })}
-        />
+ 
+        <div className="header" style={{ width: boardWidth }}>
+          <h1>2048</h1>
+          <div className="header-stats">
+            <div className="stat-box">
+              <div className="stat-label">SCORE</div>
+              <div className="stat-value">{score}</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">BEST</div>
+              <div className="stat-value">{best}</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">TIME</div>
+              <div className="stat-value">{formatTime(time)}</div>
+            </div>
+            <button className="new-game-btn" onClick={() => newGame()}>New Game</button>
+          </div>
+        </div>
+ 
+        <div className="difficulty-selector">
+          {Object.entries(DIFFICULTIES).map(([key, { label }]) => (
+            <button
+              key={key}
+              className={`diff-btn${difficulty === key ? ' active' : ''}`}
+              onClick={() => newGame(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+ 
         <div
           className="board"
           style={{ gridTemplateColumns: `repeat(${grid.length}, ${tileSize}px)` }}
@@ -240,7 +271,7 @@ export default function App() {
                       github.com/ruihanchen
                     </a>
                   </p>
-                  <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Play Again</button>
+                  <button onClick={() => newGame()}>Play Again</button>
                 </>
               ) : (
                 <>
@@ -248,7 +279,7 @@ export default function App() {
                   <p className="overlay-sub">Keep going for a higher score?</p>
                   <div className="overlay-btns">
                     <button onClick={() => dispatch({ type: 'CONTINUE' })}>Keep Going</button>
-                    <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
+                    <button onClick={() => newGame()}>New Game</button>
                   </div>
                 </>
               )}
@@ -261,7 +292,7 @@ export default function App() {
             <div className="overlay-box">
               <p className="overlay-title">Game Over</p>
               <p className="overlay-sub">Final score: {score}</p>
-              <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Try Again</button>
+              <button onClick={() => newGame()}>Try Again</button>
             </div>
           </div>
         )}
@@ -277,7 +308,7 @@ export default function App() {
                   github.com/ruihanchen
                 </a>
               </p>
-              <button onClick={() => dispatch({ type: 'NEW_GAME' })}>New Game</button>
+              <button onClick={() => newGame()}>New Game</button>
             </div>
           </div>
         )}

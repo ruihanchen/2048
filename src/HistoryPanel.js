@@ -1,15 +1,17 @@
 import React from 'react';
 import './HistoryPanel.css';
-
+import { useGame } from './GameContext';
+ 
 function formatTime(secs) {
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 }
-
+ 
 const STATUS_ICON = { won: '🏆', cap: '🔥', over: '💀' };
-
-export default function HistoryPanel({ history }) {
+ 
+export default function HistoryPanel() {
+  const { history } = useGame();
   if (history.length === 0) return null;
-
+ 
   return (
     <div className="history-panel">
       <h3>Recent Games</h3>

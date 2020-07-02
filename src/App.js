@@ -2,6 +2,7 @@ import React, { useReducer, useEffect, useState } from 'react';
 import './App.css';
 import Tile from './Tile';
 import HistoryPanel from './HistoryPanel';
+import { GameContext } from './GameContext';
 import {
   DIFFICULTIES,
   MILESTONES,
@@ -200,8 +201,9 @@ export default function App() {
   const boardWidth = grid.length * tileSize + (grid.length + 1) * 8;
  
   return (
-    <div className="app">
-      <div className="main">
+    <GameContext.Provider value={{ state, dispatch, history }}>
+      <div className="app">
+        <div className="main">
  
         <div className="header" style={{ width: boardWidth }}>
           <h1>2048</h1>
@@ -314,7 +316,8 @@ export default function App() {
         )}
       </div>
  
-      <HistoryPanel history={history} />
+      <HistoryPanel />
     </div>
+    </GameContext.Provider>
   );
 }

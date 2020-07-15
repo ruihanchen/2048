@@ -196,7 +196,10 @@ export default function App() {
   }
  
   const { grid, score, best, time, status, undosLeft, difficulty, milestone } = state;
-  const tileSize   = TILE_SIZE[grid.length] || 80;
+  const maxTile  = TILE_SIZE[grid.length] || 80;
+  // shrink on small screens, no resize listener, good enough for mobile
+  const fitTile  = Math.floor((window.innerWidth - 40 - (grid.length + 1) * 8) / grid.length);
+  const tileSize = Math.min(maxTile, fitTile);
   // header width matches board width across different grid sizes
   const boardWidth = grid.length * tileSize + (grid.length + 1) * 8;
  
